@@ -24,16 +24,28 @@ public class RideServiceImpl implements RideService
     private final RideRepository repository;
 
     // =========================================================================
-    // Phase 2 JWT Integration Points (Extension Hooks)
-    // In Phase 2, these will extract authenticated details from SecurityContext
+    // Phase 2 JWT Integration Points
+    // Extracts authenticated details from SecurityContext populated by JwtFilter
     // =========================================================================
     protected Long getAuthenticatedUserId() 
     {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof com.klef.ms.sdp.security.UserPrincipal principal) 
+        {
+            return principal.getUserId();
+        }
         return null;
     }
 
     protected String getAuthenticatedRole() 
     {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof com.klef.ms.sdp.security.UserPrincipal principal) 
+        {
+            return principal.getRole();
+        }
         return null;
     }
 
@@ -65,8 +77,12 @@ public class RideServiceImpl implements RideService
             throw new AccessDeniedException("Only passengers can create rides");
         }
 
-        // Use authenticated ID in Phase 2, fallback to 1L for Phase 1 local testing
-        Long passengerId = (authUserId != null) ? authUserId : 1L;
+        if (authUserId == null) 
+        {
+            throw new AccessDeniedException("Authenticated user ID not found in token");
+        }
+
+        Long passengerId = authUserId;
 
         double distance = calculateDistance(
                 request.getPickupLatitude(), request.getPickupLongitude(),

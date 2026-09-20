@@ -9,8 +9,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.List;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,7 +49,6 @@ class DriverServiceSecurityTest {
     private DriverController driverController;
 
     private MockMvc mockMvc;
-    private JwtUtil jwtUtil;
     private ObjectMapper objectMapper;
 
     private static final String SECRET = "mysecretkeymysecretkeymysecretkeymysecretkey123";
@@ -59,9 +62,7 @@ class DriverServiceSecurityTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        jwtUtil = new JwtUtil(SECRET, objectMapper);
-
-        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtUtil, objectMapper);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(SECRET, objectMapper);
 
         mockMvc = MockMvcBuilders.standaloneSetup(driverController)
                 .addFilters(filter)
@@ -69,11 +70,42 @@ class DriverServiceSecurityTest {
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 
-        driverToken205 = jwtUtil.generateTokenForTest(205L, "DRIVER", 3600000);
-        driverToken301 = jwtUtil.generateTokenForTest(301L, "DRIVER", 3600000);
-        passengerToken101 = jwtUtil.generateTokenForTest(101L, "PASSENGER", 3600000);
-        adminToken1 = jwtUtil.generateTokenForTest(1L, "ADMIN", 3600000);
-        expiredToken = jwtUtil.generateTokenForTest(205L, "DRIVER", -3600000);
+        driverToken205 = generateTokenForTest(205L, "DRIVER", 3600000);
+        driverToken301 = generateTokenForTest(301L, "DRIVER", 3600000);
+        passengerToken101 = generateTokenForTest(101L, "PASSENGER", 3600000);
+        adminToken1 = generateTokenForTest(1L, "ADMIN", 3600000);
+        expiredToken = generateTokenForTest(205L, "DRIVER", -3600000);
+    }
+
+    private String generateTokenForTest(Long userId, String role, long expirationMillis) {
+        try {
+            String headerJson = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}";
+            long nowSec = System.currentTimeMillis() / 1000;
+            long expSec = nowSec + (expirationMillis / 1000);
+
+            // UserService sends email in 'sub' and numeric id in 'userId'
+            String payloadJson = String.format("{\"sub\":\"user%d@example.com\",\"userId\":%d,\"role\":\"%s\",\"iat\":%d,\"exp\":%d}",
+                    userId, userId, role, nowSec, expSec);
+
+            String encodedHeader = Base64.getUrlEncoder().withoutPadding().encodeToString(headerJson.getBytes(StandardCharsets.UTF_8));
+            String encodedPayload = Base64.getUrlEncoder().withoutPadding().encodeToString(payloadJson.getBytes(StandardCharsets.UTF_8));
+
+            String content = encodedHeader + "." + encodedPayload;
+            Mac mac = Mac.getInstance("HmacSHA256");
+            byte[] keyBytes;
+            try {
+                keyBytes = Base64.getDecoder().decode(SECRET);
+            } catch (IllegalArgumentException ex) {
+                keyBytes = SECRET.getBytes(StandardCharsets.UTF_8);
+            }
+            mac.init(new SecretKeySpec(keyBytes, "HmacSHA256"));
+            byte[] signature = mac.doFinal(content.getBytes(StandardCharsets.UTF_8));
+            String encodedSignature = Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
+
+            return content + "." + encodedSignature;
+        } catch (Exception ex) {
+            throw new RuntimeException("Failed to generate test token", ex);
+        }
     }
 
     // 1. No JWT -> 401 Unauthorized

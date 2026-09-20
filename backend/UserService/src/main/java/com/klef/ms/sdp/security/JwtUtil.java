@@ -20,28 +20,37 @@ public class JwtUtil {
     private final Key signingKey;
     private final long expiration;
 
-    public JwtUtil(@Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration}") long expiration) {
+    public JwtUtil(@Value("${jwt.secret:mysecretkeymysecretkeymysecretkeymysecretkey123}") String secret,
+                   @Value("${jwt.expiration:86400000}") long expiration) {
         this.signingKey = createSigningKey(secret);
         this.expiration = expiration;
+    }
+
+    /**
+     * Generates a signed JWT token containing userId and role for downstream services.
+     */
+    public String generateToken(Long userId, String email, String role) {
+        String cleanRole = role.replaceFirst("^ROLE_", "");
+        Date issuedAt = new Date();
+
+        return Jwts.builder()
+                .setSubject(email)
+                .claim("userId", userId)
+                .claim("role", cleanRole)
+                .setIssuedAt(issuedAt)
+                .setExpiration(new Date(issuedAt.getTime() + expiration))
+                .setId(UUID.randomUUID().toString())
+                .signWith(signingKey, SignatureAlgorithm.HS256)
+                .compact();
     }
 
     public String generateToken(UserDetails userDetails) {
         String role = userDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .findFirst()
-                .orElse("")
+                .orElse("PASSENGER")
                 .replaceFirst("^ROLE_", "");
-        Date issuedAt = new Date();
-
-        return Jwts.builder()
-                .setSubject(userDetails.getUsername())
-                .claim("role", role)
-                .setIssuedAt(issuedAt)
-                .setExpiration(new Date(issuedAt.getTime() + expiration))
-                .setId(UUID.randomUUID().toString())
-                .signWith(signingKey, SignatureAlgorithm.HS256)
-                .compact();
+        return generateToken(null, userDetails.getUsername(), role);
     }
 
     public String extractUsername(String token) {

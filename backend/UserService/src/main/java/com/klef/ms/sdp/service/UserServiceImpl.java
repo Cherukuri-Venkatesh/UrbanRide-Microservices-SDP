@@ -69,8 +69,7 @@ public class UserServiceImpl implements UserService {
             throw new IllegalArgumentException("Invalid email or password");
         }
 
-        UserDetails userDetails = loadUserByUsername(user.getEmail());
-        return jwtUtil.generateToken(userDetails);
+        return jwtUtil.generateToken(user.getId(), user.getEmail(), user.getRole().name());
     }
 
     @Override

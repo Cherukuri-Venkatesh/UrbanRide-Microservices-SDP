@@ -31,11 +31,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * JWT Filter for DriverService.
- * Validates incoming tokens forwarded by API Gateway (issued by UserService).
- * Acts strictly as a validator — NO token generation is performed in DriverService.
- */
+
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -102,10 +98,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
-    /**
-     * Validates the incoming JWT token and extracts user claims.
-     * Token generation is handled strictly by UserService.
-     */
+    
     public AuthenticatedUser validateAndExtract(String token) {
         if (token == null || token.isBlank()) {
             throw new UnauthorizedException("JWT token is missing");
@@ -125,7 +118,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throw new UnauthorizedException("Invalid Base64URL encoding in JWT");
         }
 
-        // 1. Verify HMAC-SHA256 signature
+        
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(keyBytes, "HmacSHA256"));
@@ -141,7 +134,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throw new UnauthorizedException("Failed to verify JWT signature: " + ex.getMessage());
         }
 
-        // 2. Parse claims JSON
+    
         JsonNode payloadNode;
         try {
             payloadNode = objectMapper.readTree(payloadBytes);
@@ -149,7 +142,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throw new UnauthorizedException("Failed to parse JWT payload: " + ex.getMessage());
         }
 
-        // 3. Check expiration
         if (payloadNode.has("exp")) {
             long expSeconds = payloadNode.get("exp").asLong();
             if (System.currentTimeMillis() >= expSeconds * 1000) {
@@ -157,7 +149,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        // 4. Extract userId (sent in 'userId' claim by UserService)
         Long userId = null;
         if (payloadNode.has("userId")) {
             userId = payloadNode.get("userId").asLong();
@@ -169,7 +160,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throw new UnauthorizedException("JWT does not contain a valid userId claim");
         }
 
-        // 5. Extract role
+      
         String role = null;
         if (payloadNode.has("role")) {
             role = payloadNode.get("role").asText();

@@ -4,8 +4,10 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,11 +33,13 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @Validated
 @RequestMapping("/api/drivers")
+@CrossOrigin("*")
 @RequiredArgsConstructor
 public class DriverController {
 
     private final DriverService driverService;
 
+    @PreAuthorize("hasRole('DRIVER')")
     @PostMapping
     public ResponseEntity<DriverResponse> createDriver(
             @AuthenticationPrincipal AuthenticatedUser authUser) {
@@ -44,6 +48,8 @@ public class DriverController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<DriverResponse> getDriverById(
             @PathVariable("id") Long id,
@@ -52,6 +58,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.getDriverById(id));
     }
 
+   
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<DriverResponse> updateDriver(
             @PathVariable("id") Long id,
@@ -61,6 +69,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.updateDriver(id, request));
     }
 
+    
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}/availability")
     public ResponseEntity<DriverResponse> updateAvailability(
             @PathVariable("id") Long id,
@@ -70,6 +80,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.updateAvailability(id, request));
     }
 
+   
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}/location")
     public ResponseEntity<DriverResponse> updateLocation(
             @PathVariable("id") Long id,
@@ -79,6 +91,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.updateLocation(id, request));
     }
 
+   
+    @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCH', 'SERVICE')")
     @GetMapping("/nearby")
     public ResponseEntity<List<DriverResponse>> getNearbyDrivers(
             @RequestParam("lat") Double lat,
@@ -89,6 +103,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.getNearbyDrivers(lat, lon, radius));
     }
 
+    
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PostMapping("/{id}/vehicles")
     public ResponseEntity<VehicleResponse> addVehicle(
             @PathVariable("id") Long id,
@@ -99,6 +115,8 @@ public class DriverController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
+    
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @GetMapping("/{id}/vehicles")
     public ResponseEntity<List<VehicleResponse>> getVehiclesByDriver(
             @PathVariable("id") Long id,
@@ -107,6 +125,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.getVehiclesByDriver(id));
     }
 
+   
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @GetMapping("/{id}/vehicles/{vehicleId}")
     public ResponseEntity<VehicleResponse> getVehicleById(
             @PathVariable("id") Long id,
@@ -116,6 +136,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.getVehicleById(id, vehicleId));
     }
 
+    
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}/vehicles/{vehicleId}")
     public ResponseEntity<VehicleResponse> updateVehicle(
             @PathVariable("id") Long id,
@@ -126,6 +148,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.updateVehicle(id, vehicleId, request));
     }
 
+   
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}/vehicles/{vehicleId}/activate")
     public ResponseEntity<VehicleResponse> activateVehicle(
             @PathVariable("id") Long id,
@@ -135,6 +159,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.activateVehicle(id, vehicleId));
     }
 
+    
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}/vehicles/{vehicleId}/deactivate")
     public ResponseEntity<VehicleResponse> deactivateVehicle(
             @PathVariable("id") Long id,
@@ -144,6 +170,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.deactivateVehicle(id, vehicleId));
     }
 
+  
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}/accept")
     public ResponseEntity<DriverResponse> acceptRide(
             @PathVariable("id") Long id,
@@ -153,6 +181,8 @@ public class DriverController {
         return ResponseEntity.ok(driverService.acceptRide(id, rideId));
     }
 
+    
+    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
     @PutMapping("/{id}/reject")
     public ResponseEntity<DriverResponse> rejectRide(
             @PathVariable("id") Long id,
@@ -191,7 +221,9 @@ public class DriverController {
         if (authUser == null) {
             throw new UnauthorizedException("Full authentication is required to access this resource");
         }
-        if ("ADMIN".equalsIgnoreCase(authUser.getRole()) || "SERVICE".equalsIgnoreCase(authUser.getRole())) {
+        if ("ADMIN".equalsIgnoreCase(authUser.getRole()) ||
+            "SERVICE".equalsIgnoreCase(authUser.getRole()) ||
+            "DISPATCH".equalsIgnoreCase(authUser.getRole())) {
             return;
         }
         throw new ForbiddenException("Access denied: Nearby driver lookup is reserved for dispatch services and administrators");

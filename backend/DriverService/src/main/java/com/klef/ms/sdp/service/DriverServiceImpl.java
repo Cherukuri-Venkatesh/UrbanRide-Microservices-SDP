@@ -220,7 +220,7 @@ public class DriverServiceImpl implements DriverService {
             throw new ForbiddenException("Vehicle does not belong to driver with id: " + userId);
         }
 
-        // Deactivate any currently active vehicle of this driver
+
         Optional<Vehicle> activeVehicleOpt = vehicleRepository.findByUserIdAndStatus(userId, VehicleStatus.ACTIVE);
         if (activeVehicleOpt.isPresent()) {
             Vehicle prevActive = activeVehicleOpt.get();
@@ -263,7 +263,7 @@ public class DriverServiceImpl implements DriverService {
             throw new BadRequestException("Driver is not available to accept rides");
         }
 
-        // Operational change: driver becomes unavailable while servicing a ride
+        
         driver.setAvailable(false);
         driver.setUpdatedAt(LocalDateTime.now());
 

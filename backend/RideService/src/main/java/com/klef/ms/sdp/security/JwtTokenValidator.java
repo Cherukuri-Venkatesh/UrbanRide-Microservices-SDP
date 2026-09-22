@@ -54,13 +54,13 @@ public class JwtTokenValidator
             throw new IllegalArgumentException("Invalid JWT token format");
         }
 
-        // 1. Verify HMAC-SHA256 signature
+        
         verifySignature(parts[0], parts[1], parts[2]);
 
-        // 2. Decode payload
+        
         Map<String, Object> claims = decodePayload(parts[1]);
 
-        // 3. Verify expiration
+       
         if (claims.containsKey("exp")) 
         {
             long exp = ((Number) claims.get("exp")).longValue();

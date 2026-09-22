@@ -22,11 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class RideServiceImpl implements RideService 
 {
     private final RideRepository repository;
-
-    // =========================================================================
-    // Phase 2 JWT Integration Points
-    // Extracts authenticated details from SecurityContext populated by JwtFilter
-    // =========================================================================
+    
     protected Long getAuthenticatedUserId() 
     {
         org.springframework.security.core.Authentication auth =
@@ -49,9 +45,7 @@ public class RideServiceImpl implements RideService
         return null;
     }
 
-    // =========================================================================
-    // Core Business Operations
-    // =========================================================================
+   
 
     @Override
     public RideResponse createRide(RideRequest request) 
@@ -277,10 +271,7 @@ public class RideServiceImpl implements RideService
 
         RideStatus currentStatus = ride.getStatus();
 
-        // Valid core transitions:
-        // BOOKED -> IN_PROGRESS
-        // BOOKED -> CANCELLED
-        // IN_PROGRESS -> COMPLETED
+ 
         boolean isValidTransition = (currentStatus == RideStatus.BOOKED && (newStatus == RideStatus.IN_PROGRESS || newStatus == RideStatus.CANCELLED))
                 || (currentStatus == RideStatus.IN_PROGRESS && newStatus == RideStatus.COMPLETED);
 
@@ -414,10 +405,7 @@ public class RideServiceImpl implements RideService
         return mapToResponse(updatedRide);
     }
 
-    // =========================================================================
-    // Helper & Calculation Methods
-    // =========================================================================
-
+   
     private double calculateDistance(double lat1, double lon1, double lat2, double lon2) 
     {
         final int R = 6371; // Earth's radius in kilometers
@@ -431,14 +419,14 @@ public class RideServiceImpl implements RideService
 
         if (distance < 0.1) 
         {
-            distance = 1.0; // minimum distance
+            distance = 1.0; 
         }
         return Math.round(distance * 100.0) / 100.0;
     }
 
     private int calculateEstimatedDuration(double distanceKm) 
     {
-        // Urban estimate: ~25-30 km/h average speed (approx. 2.5 min/km + 3 min buffer)
+       
         int minutes = (int) Math.round(distanceKm * 2.5) + 3;
         return Math.max(5, minutes);
     }

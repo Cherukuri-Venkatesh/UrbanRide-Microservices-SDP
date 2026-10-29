@@ -9,4 +9,8 @@ import org.springframework.stereotype.Repository;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByPassengerId(Long passengerId);
     List<Booking> findByPassengerIdOrderByCreatedAtDesc(Long passengerId);
+    List<Booking> findByPickupAddressContainingIgnoreCase(String pickupAddress);
+    List<Booking> findByDestinationAddressContainingIgnoreCase(String destinationAddress);
+    List<Booking> findByPickupAddressContainingIgnoreCaseOrDestinationAddressContainingIgnoreCase(String pickupAddress, String destinationAddress);
 }
+

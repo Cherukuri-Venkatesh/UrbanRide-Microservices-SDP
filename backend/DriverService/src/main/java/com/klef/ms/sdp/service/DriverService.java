@@ -10,12 +10,15 @@ import com.klef.ms.sdp.dto.VehicleResponse;
 
 public interface DriverService {
 
-    
     DriverResponse createDriver(Long userId);
+
+    List<DriverResponse> getAllDrivers();
 
     DriverResponse getDriverById(Long userId);
 
     DriverResponse updateDriver(Long userId, DriverResponse request);
+
+    void deleteDriver(Long userId);
 
     DriverResponse updateAvailability(Long userId, DriverAvailabilityRequest request);
 
@@ -23,7 +26,6 @@ public interface DriverService {
 
     List<DriverResponse> getNearbyDrivers(Double lat, Double lon, Double radius);
 
- 
     VehicleResponse addVehicle(Long userId, VehicleRequest request);
 
     VehicleResponse getVehicleById(Long userId, Long vehicleId);
@@ -32,6 +34,8 @@ public interface DriverService {
 
     VehicleResponse updateVehicle(Long userId, Long vehicleId, VehicleRequest request);
 
+    void deleteVehicle(Long userId, Long vehicleId);
+
     VehicleResponse activateVehicle(Long userId, Long vehicleId);
 
     VehicleResponse deactivateVehicle(Long userId, Long vehicleId);
@@ -39,4 +43,7 @@ public interface DriverService {
     DriverResponse acceptRide(Long userId, Long rideId);
 
     DriverResponse rejectRide(Long userId, Long rideId);
+
+    List<com.klef.ms.sdp.dto.RideResponse> getDriverRides(Long driverId);
 }
+

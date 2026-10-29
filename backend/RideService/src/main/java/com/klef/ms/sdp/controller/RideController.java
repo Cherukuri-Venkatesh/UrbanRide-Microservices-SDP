@@ -6,9 +6,9 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,35 +34,60 @@ public class RideController {
     @Autowired
     private RideService service;
 
-    @PreAuthorize("hasRole('PASSENGER')")
-    @PostMapping
+    @GetMapping("/")
+    public String home() {
+        return "Ride Service Project";
+    }
+
+    @PostMapping("/add")
     public ResponseEntity<RideResponse> createRide(@Valid @RequestBody RideRequest request) {
         return new ResponseEntity<>(service.createRide(request), HttpStatus.CREATED);
     }
 
-    @PreAuthorize("hasAnyRole('PASSENGER', 'DRIVER', 'ADMIN')")
-    @GetMapping("/{id}")
-    public ResponseEntity<RideResponse> getRideById(@PathVariable Long id) {
-        return ResponseEntity.ok(service.getRideById(id));
-    }
-
-    @PreAuthorize("hasAnyRole('PASSENGER', 'ADMIN')")
-    @GetMapping("/passenger/{passengerId}")
-    public ResponseEntity<List<RideResponse>> getRidesByPassengerId(@PathVariable Long passengerId) {
-        return ResponseEntity.ok(service.getRidesByPassengerId(passengerId));
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping
+    @GetMapping("/displayall")
     public ResponseEntity<List<RideResponse>> getAllRides() {
         return ResponseEntity.ok(service.getAllRides());
     }
 
-   
-    @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping("/{id}/driver")
+    @GetMapping("/display/{id}")
+    public ResponseEntity<RideResponse> getRideById(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(service.getRideById(id));
+    }
+
+    @GetMapping("/displaybypassenger/{passengerId}")
+    public ResponseEntity<List<RideResponse>> getRidesByPassengerId(@PathVariable("passengerId") Long passengerId) {
+        return ResponseEntity.ok(service.getRidesByPassengerId(passengerId));
+    }
+
+    @GetMapping("/displaybydriver/{driverId}")
+    public ResponseEntity<List<RideResponse>> getRidesByDriverId(@PathVariable("driverId") Long driverId) {
+        return ResponseEntity.ok(service.getRidesByDriverId(driverId));
+    }
+
+    @GetMapping("/displaybyaddress")
+    public ResponseEntity<List<RideResponse>> getRidesByLocation(
+            @RequestParam(value = "pickup", required = false) String pickup,
+            @RequestParam(value = "destination", required = false) String destination,
+            @RequestParam(value = "query", required = false) String query) {
+        return ResponseEntity.ok(service.getRidesByLocation(pickup, destination, query));
+    }
+
+    @PutMapping("/update/{id}")
+    public ResponseEntity<RideResponse> updateRide(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody RideRequest request) {
+        return ResponseEntity.ok(service.updateRide(id, request));
+    }
+
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<Map<String, String>> deleteRide(@PathVariable("id") Long id) {
+        service.deleteRide(id);
+        return ResponseEntity.ok(Map.of("message", "Ride deleted successfully."));
+    }
+
+    @PutMapping("/assigndriver/{id}")
     public ResponseEntity<RideResponse> assignDriver(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestParam(required = false) Long driverId,
             @RequestBody(required = false) Map<String, Object> body) {
         Long resolvedDriverId = driverId;
@@ -75,26 +100,38 @@ public class RideController {
         return ResponseEntity.ok(service.assignDriver(id, resolvedDriverId));
     }
 
-   
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/status")
+    @PutMapping("/updatestatus/{id}")
     public ResponseEntity<RideResponse> updateRideStatus(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @Valid @RequestBody RideStatusUpdateRequest request) {
         return ResponseEntity.ok(service.updateRideStatus(id, request.getStatus()));
     }
 
-   
-    @PreAuthorize("hasAnyRole('PASSENGER', 'DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/cancel")
-    public ResponseEntity<RideResponse> cancelRide(@PathVariable Long id) {
+    @PutMapping("/cancel/{id}")
+    public ResponseEntity<RideResponse> cancelRide(@PathVariable("id") Long id) {
         return ResponseEntity.ok(service.cancelRide(id));
     }
 
-   
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/complete")
-    public ResponseEntity<RideResponse> completeRide(@PathVariable Long id) {
+    @PutMapping("/complete/{id}")
+    public ResponseEntity<RideResponse> completeRide(@PathVariable("id") Long id) {
         return ResponseEntity.ok(service.completeRide(id));
+    }
+
+    @GetMapping("/nearbydrivers")
+    public ResponseEntity<List<com.klef.ms.sdp.dto.DriverResponse>> getNearbyDrivers(
+            @RequestParam("lat") Double lat,
+            @RequestParam("lon") Double lon,
+            @RequestParam(value = "radius", required = false, defaultValue = "10.0") Double radius) {
+        return ResponseEntity.ok(service.getNearbyDrivers(lat, lon, radius));
+    }
+
+    @GetMapping("/driverdetails/{driverId}")
+    public ResponseEntity<com.klef.ms.sdp.dto.DriverResponse> getDriverDetails(@PathVariable("driverId") Long driverId) {
+        return ResponseEntity.ok(service.getDriverDetails(driverId));
+    }
+
+    @GetMapping("/passengerdetails/{passengerId}")
+    public ResponseEntity<com.klef.ms.sdp.dto.UserResponse> getPassengerDetails(@PathVariable("passengerId") Long passengerId) {
+        return ResponseEntity.ok(service.getPassengerDetails(passengerId));
     }
 }

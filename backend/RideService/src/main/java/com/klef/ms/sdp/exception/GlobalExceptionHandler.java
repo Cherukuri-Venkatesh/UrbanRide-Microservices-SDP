@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler 
+public class GlobalExceptionHandler
 {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleResourceNotFoundException(
-            ResourceNotFoundException ex) 
+            ResourceNotFoundException ex)
     {
         Map<String, Object> response = new HashMap<>();
 
@@ -29,7 +29,7 @@ public class GlobalExceptionHandler
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleAccessDeniedException(
-            AccessDeniedException ex) 
+            AccessDeniedException ex)
     {
         Map<String, Object> response = new HashMap<>();
 
@@ -42,7 +42,7 @@ public class GlobalExceptionHandler
 
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<Map<String, Object>> handleUnauthorizedException(
-            UnauthorizedException ex) 
+            UnauthorizedException ex)
     {
         Map<String, Object> response = new HashMap<>();
 
@@ -55,7 +55,7 @@ public class GlobalExceptionHandler
 
     @ExceptionHandler({IllegalStateException.class, IllegalArgumentException.class})
     public ResponseEntity<Map<String, Object>> handleBadRequestException(
-            RuntimeException ex) 
+            RuntimeException ex)
     {
         Map<String, Object> response = new HashMap<>();
 
@@ -68,7 +68,7 @@ public class GlobalExceptionHandler
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationException(
-            MethodArgumentNotValidException ex) 
+            MethodArgumentNotValidException ex)
     {
         Map<String, String> errors = new HashMap<>();
 
@@ -80,7 +80,7 @@ public class GlobalExceptionHandler
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleException(Exception ex) 
+    public ResponseEntity<Map<String, Object>> handleException(Exception ex)
     {
         Map<String, Object> response = new HashMap<>();
 

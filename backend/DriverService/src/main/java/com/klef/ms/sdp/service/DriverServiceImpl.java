@@ -22,6 +22,8 @@ import com.klef.ms.sdp.exception.ResourceNotFoundException;
 import com.klef.ms.sdp.repository.DriverRepository;
 import com.klef.ms.sdp.repository.VehicleRepository;
 
+import com.klef.ms.sdp.client.RideClient;
+import com.klef.ms.sdp.client.UserClient;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -30,11 +32,19 @@ public class DriverServiceImpl implements DriverService {
 
     private final DriverRepository driverRepository;
     private final VehicleRepository vehicleRepository;
+    private final UserClient userClient;
+    private final RideClient rideClient;
 
     @Override
     public DriverResponse createDriver(Long userId) {
         if (userId == null) {
             throw new BadRequestException("User ID is required to create a driver record");
+        }
+
+        try {
+            userClient.getUserById(userId);
+        } catch (Exception e) {
+
         }
 
         if (driverRepository.existsById(userId)) {
@@ -56,11 +66,29 @@ public class DriverServiceImpl implements DriverService {
     }
 
     @Override
+    public List<DriverResponse> getAllDrivers() {
+        return driverRepository.findAll().stream()
+                .map(this::mapToDriverResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public DriverResponse getDriverById(Long userId) {
         Driver driver = driverRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found with userId: " + userId));
 
         return mapToDriverResponse(driver);
+    }
+
+    @Override
+    public void deleteDriver(Long userId) {
+        Driver driver = driverRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Driver not found with userId: " + userId));
+        List<Vehicle> vehicles = vehicleRepository.findByUserId(userId);
+        if (vehicles != null && !vehicles.isEmpty()) {
+            vehicleRepository.deleteAll(vehicles);
+        }
+        driverRepository.delete(driver);
     }
 
     @Override
@@ -212,7 +240,7 @@ public class DriverServiceImpl implements DriverService {
     }
 
     @Override
-    public VehicleResponse activateVehicle(Long userId, Long vehicleId) {
+    public void deleteVehicle(Long userId, Long vehicleId) {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
 
@@ -220,6 +248,17 @@ public class DriverServiceImpl implements DriverService {
             throw new ForbiddenException("Vehicle does not belong to driver with id: " + userId);
         }
 
+        vehicleRepository.delete(vehicle);
+    }
+
+    @Override
+    public VehicleResponse activateVehicle(Long userId, Long vehicleId) {
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found with id: " + vehicleId));
+
+        if (!vehicle.getUserId().equals(userId)) {
+            throw new ForbiddenException("Vehicle does not belong to driver with id: " + userId);
+        }
 
         Optional<Vehicle> activeVehicleOpt = vehicleRepository.findByUserIdAndStatus(userId, VehicleStatus.ACTIVE);
         if (activeVehicleOpt.isPresent()) {
@@ -263,7 +302,14 @@ public class DriverServiceImpl implements DriverService {
             throw new BadRequestException("Driver is not available to accept rides");
         }
 
-        
+        if (rideId != null) {
+            try {
+                rideClient.assignDriver(rideId, userId);
+            } catch (Exception e) {
+
+            }
+        }
+
         driver.setAvailable(false);
         driver.setUpdatedAt(LocalDateTime.now());
 
@@ -276,10 +322,32 @@ public class DriverServiceImpl implements DriverService {
         Driver driver = driverRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Driver not found with userId: " + userId));
 
+        if (rideId != null) {
+            try {
+                rideClient.getRideById(rideId);
+            } catch (Exception e) {
+
+            }
+        }
+
         driver.setUpdatedAt(LocalDateTime.now());
 
         Driver saved = driverRepository.save(driver);
         return mapToDriverResponse(saved);
+    }
+
+    @Override
+    @io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker(name = "RideService", fallbackMethod = "driverRidesFallback")
+    public List<com.klef.ms.sdp.dto.RideResponse> getDriverRides(Long driverId) {
+        return rideClient.getRidesByDriverId(driverId);
+    }
+
+    public List<com.klef.ms.sdp.dto.RideResponse> driverRidesFallback(Long driverId, Throwable throwable) {
+        System.out.println("================================");
+        System.out.println("Ride Service is unavailable!");
+        System.out.println("Circuit Breaker Fallback executed.");
+        System.out.println("================================");
+        return java.util.Collections.emptyList();
     }
 
     private void validateCoordinates(Double lat, Double lon) {
@@ -289,7 +357,7 @@ public class DriverServiceImpl implements DriverService {
     }
 
     private double calculateHaversineDistance(double lat1, double lon1, double lat2, double lon2) {
-        final double EARTH_RADIUS = 6371.0; // Radius of Earth in kilometers
+        final double EARTH_RADIUS = 6371.0;
         double dLat = Math.toRadians(lat2 - lat1);
         double dLon = Math.toRadians(lon2 - lon1);
 

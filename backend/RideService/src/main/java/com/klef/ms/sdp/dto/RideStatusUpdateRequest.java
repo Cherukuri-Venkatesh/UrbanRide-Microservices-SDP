@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RideStatusUpdateRequest 
+public class RideStatusUpdateRequest
 {
     @NotNull(message = "Status is required")
     private RideStatus status;

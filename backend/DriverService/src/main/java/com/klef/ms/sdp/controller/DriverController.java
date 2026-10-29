@@ -1,13 +1,13 @@
 package com.klef.ms.sdp.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,9 +22,6 @@ import com.klef.ms.sdp.dto.DriverLocationRequest;
 import com.klef.ms.sdp.dto.DriverResponse;
 import com.klef.ms.sdp.dto.VehicleRequest;
 import com.klef.ms.sdp.dto.VehicleResponse;
-import com.klef.ms.sdp.exception.ForbiddenException;
-import com.klef.ms.sdp.exception.UnauthorizedException;
-import com.klef.ms.sdp.security.AuthenticatedUser;
 import com.klef.ms.sdp.service.DriverService;
 
 import jakarta.validation.Valid;
@@ -39,193 +36,129 @@ public class DriverController {
 
     private final DriverService driverService;
 
-    @PreAuthorize("hasRole('DRIVER')")
-    @PostMapping
+    @GetMapping("/")
+    public String home() {
+        return "Driver Service Project";
+    }
+
+    @PostMapping("/add")
     public ResponseEntity<DriverResponse> createDriver(
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverCreationRole(authUser);
-        DriverResponse response = driverService.createDriver(authUser.getUserId());
+            @RequestParam(value = "userId", required = false) Long userId) {
+        DriverResponse response = driverService.createDriver(userId);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @GetMapping("/{id}")
-    public ResponseEntity<DriverResponse> getDriverById(
-            @PathVariable("id") Long id,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+    @GetMapping("/displayall")
+    public ResponseEntity<List<DriverResponse>> getAllDrivers() {
+        return ResponseEntity.ok(driverService.getAllDrivers());
+    }
+
+    @GetMapping("/display/{id}")
+    public ResponseEntity<DriverResponse> getDriverById(@PathVariable("id") Long id) {
         return ResponseEntity.ok(driverService.getDriverById(id));
     }
 
-   
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}")
+    @PutMapping("/update/{id}")
     public ResponseEntity<DriverResponse> updateDriver(
             @PathVariable("id") Long id,
-            @RequestBody DriverResponse request,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @RequestBody DriverResponse request) {
         return ResponseEntity.ok(driverService.updateDriver(id, request));
     }
 
-    
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/availability")
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<Map<String, String>> deleteDriver(@PathVariable("id") Long id) {
+        driverService.deleteDriver(id);
+        return ResponseEntity.ok(Map.of("message", "Driver deleted successfully."));
+    }
+
+    @PutMapping("/updateavailability/{id}")
     public ResponseEntity<DriverResponse> updateAvailability(
             @PathVariable("id") Long id,
-            @Valid @RequestBody DriverAvailabilityRequest request,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @Valid @RequestBody DriverAvailabilityRequest request) {
         return ResponseEntity.ok(driverService.updateAvailability(id, request));
     }
 
-   
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/location")
+    @PutMapping("/updatelocation/{id}")
     public ResponseEntity<DriverResponse> updateLocation(
             @PathVariable("id") Long id,
-            @Valid @RequestBody DriverLocationRequest request,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @Valid @RequestBody DriverLocationRequest request) {
         return ResponseEntity.ok(driverService.updateLocation(id, request));
     }
 
-   
-    @PreAuthorize("hasAnyRole('ADMIN', 'DISPATCH', 'SERVICE')")
     @GetMapping("/nearby")
     public ResponseEntity<List<DriverResponse>> getNearbyDrivers(
             @RequestParam("lat") Double lat,
             @RequestParam("lon") Double lon,
-            @RequestParam(value = "radius", required = false, defaultValue = "10.0") Double radius,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDispatchOrAdminAccess(authUser);
+            @RequestParam(value = "radius", required = false, defaultValue = "10.0") Double radius) {
         return ResponseEntity.ok(driverService.getNearbyDrivers(lat, lon, radius));
     }
 
-    
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PostMapping("/{id}/vehicles")
+    @PostMapping("/{id}/vehicles/add")
     public ResponseEntity<VehicleResponse> addVehicle(
             @PathVariable("id") Long id,
-            @Valid @RequestBody VehicleRequest request,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @Valid @RequestBody VehicleRequest request) {
         VehicleResponse response = driverService.addVehicle(id, request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
-    
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @GetMapping("/{id}/vehicles")
-    public ResponseEntity<List<VehicleResponse>> getVehiclesByDriver(
-            @PathVariable("id") Long id,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+    @GetMapping("/{id}/vehicles/displayall")
+    public ResponseEntity<List<VehicleResponse>> getVehiclesByDriver(@PathVariable("id") Long id) {
         return ResponseEntity.ok(driverService.getVehiclesByDriver(id));
     }
 
-   
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @GetMapping("/{id}/vehicles/{vehicleId}")
+    @GetMapping("/{id}/vehicles/display/{vehicleId}")
     public ResponseEntity<VehicleResponse> getVehicleById(
             @PathVariable("id") Long id,
-            @PathVariable("vehicleId") Long vehicleId,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @PathVariable("vehicleId") Long vehicleId) {
         return ResponseEntity.ok(driverService.getVehicleById(id, vehicleId));
     }
 
-    
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/vehicles/{vehicleId}")
+    @PutMapping("/{id}/vehicles/update/{vehicleId}")
     public ResponseEntity<VehicleResponse> updateVehicle(
             @PathVariable("id") Long id,
             @PathVariable("vehicleId") Long vehicleId,
-            @Valid @RequestBody VehicleRequest request,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @Valid @RequestBody VehicleRequest request) {
         return ResponseEntity.ok(driverService.updateVehicle(id, vehicleId, request));
     }
 
-   
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/vehicles/{vehicleId}/activate")
+    @DeleteMapping("/{id}/vehicles/delete/{vehicleId}")
+    public ResponseEntity<Map<String, String>> deleteVehicle(
+            @PathVariable("id") Long id,
+            @PathVariable("vehicleId") Long vehicleId) {
+        driverService.deleteVehicle(id, vehicleId);
+        return ResponseEntity.ok(Map.of("message", "Vehicle deleted successfully."));
+    }
+
+    @PutMapping("/{id}/vehicles/activate/{vehicleId}")
     public ResponseEntity<VehicleResponse> activateVehicle(
             @PathVariable("id") Long id,
-            @PathVariable("vehicleId") Long vehicleId,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @PathVariable("vehicleId") Long vehicleId) {
         return ResponseEntity.ok(driverService.activateVehicle(id, vehicleId));
     }
 
-    
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/vehicles/{vehicleId}/deactivate")
+    @PutMapping("/{id}/vehicles/deactivate/{vehicleId}")
     public ResponseEntity<VehicleResponse> deactivateVehicle(
             @PathVariable("id") Long id,
-            @PathVariable("vehicleId") Long vehicleId,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @PathVariable("vehicleId") Long vehicleId) {
         return ResponseEntity.ok(driverService.deactivateVehicle(id, vehicleId));
     }
 
-  
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/accept")
+    @PutMapping("/accept/{id}")
     public ResponseEntity<DriverResponse> acceptRide(
             @PathVariable("id") Long id,
-            @RequestParam(value = "rideId", required = false) Long rideId,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @RequestParam(value = "rideId", required = false) Long rideId) {
         return ResponseEntity.ok(driverService.acceptRide(id, rideId));
     }
 
-    
-    @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/reject")
+    @PutMapping("/reject/{id}")
     public ResponseEntity<DriverResponse> rejectRide(
             @PathVariable("id") Long id,
-            @RequestParam(value = "rideId", required = false) Long rideId,
-            @AuthenticationPrincipal AuthenticatedUser authUser) {
-        validateDriverOrAdminAccess(id, authUser);
+            @RequestParam(value = "rideId", required = false) Long rideId) {
         return ResponseEntity.ok(driverService.rejectRide(id, rideId));
     }
 
-    private void validateDriverCreationRole(AuthenticatedUser authUser) {
-        if (authUser == null) {
-            throw new UnauthorizedException("Full authentication is required to access this resource");
-        }
-        if (!"DRIVER".equalsIgnoreCase(authUser.getRole())) {
-            throw new ForbiddenException("Access denied: Only users with DRIVER role can create a driver operational profile");
-        }
-    }
-
-    private void validateDriverOrAdminAccess(Long targetId, AuthenticatedUser authUser) {
-        if (authUser == null) {
-            throw new UnauthorizedException("Full authentication is required to access this resource");
-        }
-        if ("ADMIN".equalsIgnoreCase(authUser.getRole())) {
-            return;
-        }
-        if ("DRIVER".equalsIgnoreCase(authUser.getRole())) {
-            if (!authUser.getUserId().equals(targetId)) {
-                throw new ForbiddenException("Access denied: Drivers can only access their own operational resources");
-            }
-            return;
-        }
-        throw new ForbiddenException("Access denied: Role " + authUser.getRole() + " is not authorized for this operation");
-    }
-
-    private void validateDispatchOrAdminAccess(AuthenticatedUser authUser) {
-        if (authUser == null) {
-            throw new UnauthorizedException("Full authentication is required to access this resource");
-        }
-        if ("ADMIN".equalsIgnoreCase(authUser.getRole()) ||
-            "SERVICE".equalsIgnoreCase(authUser.getRole()) ||
-            "DISPATCH".equalsIgnoreCase(authUser.getRole())) {
-            return;
-        }
-        throw new ForbiddenException("Access denied: Nearby driver lookup is reserved for dispatch services and administrators");
+    @GetMapping("/{id}/rides")
+    public ResponseEntity<List<com.klef.ms.sdp.dto.RideResponse>> getDriverRides(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(driverService.getDriverRides(id));
     }
 }

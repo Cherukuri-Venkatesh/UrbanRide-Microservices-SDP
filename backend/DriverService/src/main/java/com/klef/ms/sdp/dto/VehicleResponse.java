@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class VehicleResponse 
+public class VehicleResponse
 {
     private Long id;
     private Long userId;

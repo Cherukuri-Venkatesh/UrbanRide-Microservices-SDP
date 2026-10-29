@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class DriverResponse 
+public class DriverResponse
 {
     private Long userId;
     private Boolean available;

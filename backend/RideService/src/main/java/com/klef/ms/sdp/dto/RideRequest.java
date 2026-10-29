@@ -13,8 +13,10 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RideRequest 
+public class RideRequest
 {
+    private Long passengerId;
+
     @NotBlank(message = "Pickup address is required")
     private String pickupAddress;
 

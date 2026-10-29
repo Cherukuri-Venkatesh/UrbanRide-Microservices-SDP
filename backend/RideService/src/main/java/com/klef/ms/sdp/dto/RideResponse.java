@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RideResponse 
+public class RideResponse
 {
     private Long id;
     private Long passengerId;

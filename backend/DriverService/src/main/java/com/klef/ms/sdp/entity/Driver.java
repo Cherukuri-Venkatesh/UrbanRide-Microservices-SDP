@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Driver 
+public class Driver
 {
     @Id
     @Column(nullable = false)

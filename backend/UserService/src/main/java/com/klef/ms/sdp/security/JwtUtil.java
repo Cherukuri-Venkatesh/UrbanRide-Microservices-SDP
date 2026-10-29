@@ -26,9 +26,6 @@ public class JwtUtil {
         this.expiration = expiration;
     }
 
-    /**
-     * Generates a signed JWT token containing userId and role for downstream services.
-     */
     public String generateToken(Long userId, String email, String role) {
         String cleanRole = role.replaceFirst("^ROLE_", "");
         Date issuedAt = new Date();

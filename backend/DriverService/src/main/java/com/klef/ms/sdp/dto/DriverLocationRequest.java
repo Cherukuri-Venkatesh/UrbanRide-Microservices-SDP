@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class DriverLocationRequest 
+public class DriverLocationRequest
 {
     @NotNull
     private Double latitude;

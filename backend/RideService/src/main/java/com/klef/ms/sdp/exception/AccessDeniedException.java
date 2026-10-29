@@ -1,10 +1,10 @@
 package com.klef.ms.sdp.exception;
 
-public class AccessDeniedException extends RuntimeException 
+public class AccessDeniedException extends RuntimeException
 {
     private static final long serialVersionUID = 1L;
 
-    public AccessDeniedException(String message) 
+    public AccessDeniedException(String message)
     {
         super(message);
     }

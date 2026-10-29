@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class VehicleRequest 
+public class VehicleRequest
 {
     @NotNull
     private VehicleType vehicleType;

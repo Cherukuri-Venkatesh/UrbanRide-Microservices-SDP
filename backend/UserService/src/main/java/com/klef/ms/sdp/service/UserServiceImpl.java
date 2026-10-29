@@ -31,13 +31,19 @@ public class UserServiceImpl implements UserService {
     private final BookingRepository bookingRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final com.klef.ms.sdp.client.DriverClient driverClient;
+    private final com.klef.ms.sdp.client.RideClient rideClient;
 
     public UserServiceImpl(UserRepository userRepository, BookingRepository bookingRepository,
-            PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+            PasswordEncoder passwordEncoder, JwtUtil jwtUtil,
+            com.klef.ms.sdp.client.DriverClient driverClient,
+            com.klef.ms.sdp.client.RideClient rideClient) {
         this.userRepository = userRepository;
         this.bookingRepository = bookingRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.driverClient = driverClient;
+        this.rideClient = rideClient;
     }
 
     @Override
@@ -96,6 +102,23 @@ public class UserServiceImpl implements UserService {
         return userRepository.findAll().stream()
                 .map(this::mapToUserResponse)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<UserResponse> getUsersByRole(UserRole role) {
+        return userRepository.findByRoleOrderByNameAsc(role).stream()
+                .map(this::mapToUserResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<UserResponse> getAllPassengers() {
+        return getUsersByRole(UserRole.PASSENGER);
+    }
+
+    @Override
+    public List<UserResponse> getAllDrivers() {
+        return getUsersByRole(UserRole.DRIVER);
     }
 
     @Override
@@ -167,6 +190,51 @@ public class UserServiceImpl implements UserService {
         return bookingRepository.findAll().stream()
                 .map(this::mapToBookingResponse)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<BookingResponse> getBookingsByPickupOrDestination(String pickup, String destination, String query) {
+        List<Booking> list;
+        if (query != null && !query.trim().isEmpty()) {
+            list = bookingRepository.findByPickupAddressContainingIgnoreCaseOrDestinationAddressContainingIgnoreCase(query.trim(), query.trim());
+        } else if (pickup != null && !pickup.trim().isEmpty() && destination != null && !destination.trim().isEmpty()) {
+            list = bookingRepository.findByPickupAddressContainingIgnoreCaseOrDestinationAddressContainingIgnoreCase(pickup.trim(), destination.trim());
+        } else if (pickup != null && !pickup.trim().isEmpty()) {
+            list = bookingRepository.findByPickupAddressContainingIgnoreCase(pickup.trim());
+        } else if (destination != null && !destination.trim().isEmpty()) {
+            list = bookingRepository.findByDestinationAddressContainingIgnoreCase(destination.trim());
+        } else {
+            list = bookingRepository.findAll();
+        }
+        return list.stream()
+                .map(this::mapToBookingResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public BookingResponse updateBooking(Long bookingId, BookingRequest request) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+
+        if (request.getPickupAddress() != null && !request.getPickupAddress().trim().isEmpty()) {
+            booking.setPickupAddress(request.getPickupAddress());
+        }
+        if (request.getDestinationAddress() != null && !request.getDestinationAddress().trim().isEmpty()) {
+            booking.setDestinationAddress(request.getDestinationAddress());
+        }
+        if (request.getVehicleType() != null) {
+            booking.setVehicleType(request.getVehicleType());
+        }
+        booking.setUpdatedAt(LocalDateTime.now());
+        Booking saved = bookingRepository.save(booking);
+        return mapToBookingResponse(saved);
+    }
+
+    @Override
+    public void deleteBooking(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+        bookingRepository.delete(booking);
     }
 
     @Override
@@ -248,5 +316,66 @@ public class UserServiceImpl implements UserService {
                 .createdAt(booking.getCreatedAt())
                 .updatedAt(booking.getUpdatedAt())
                 .build();
+    }
+
+    @Override
+    @io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker(name = "DriverService", fallbackMethod = "driverProfileFallback")
+    public com.klef.ms.sdp.dto.DriverResponse getDriverProfile(Long userId) {
+        return driverClient.getDriverById(userId);
+    }
+
+    public com.klef.ms.sdp.dto.DriverResponse driverProfileFallback(Long userId, Throwable throwable) {
+        System.out.println("================================");
+        System.out.println("Driver Service is unavailable!");
+        System.out.println("Circuit Breaker Fallback executed.");
+        System.out.println("================================");
+        return com.klef.ms.sdp.dto.DriverResponse.builder()
+                .userId(userId)
+                .available(false)
+                .latitude(0.0)
+                .longitude(0.0)
+                .build();
+    }
+
+    @Override
+    @io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker(name = "DriverService", fallbackMethod = "allDriverProfilesFallback")
+    public List<com.klef.ms.sdp.dto.DriverResponse> getAllDriverProfiles() {
+        return driverClient.getAllDrivers();
+    }
+
+    public List<com.klef.ms.sdp.dto.DriverResponse> allDriverProfilesFallback(Throwable throwable) {
+        System.out.println("================================");
+        System.out.println("Driver Service is unavailable!");
+        System.out.println("Circuit Breaker Fallback executed.");
+        System.out.println("================================");
+        return java.util.Collections.emptyList();
+    }
+
+    @Override
+    @io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker(name = "RideService", fallbackMethod = "ridesByPassengerFallback")
+    public List<com.klef.ms.sdp.dto.RideResponse> getRidesByPassengerId(Long passengerId) {
+        return rideClient.getRidesByPassengerId(passengerId);
+    }
+
+    public List<com.klef.ms.sdp.dto.RideResponse> ridesByPassengerFallback(Long passengerId, Throwable throwable) {
+        System.out.println("================================");
+        System.out.println("Ride Service is unavailable!");
+        System.out.println("Circuit Breaker Fallback executed.");
+        System.out.println("================================");
+        return java.util.Collections.emptyList();
+    }
+
+    @Override
+    @io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker(name = "RideService", fallbackMethod = "ridesByDriverFallback")
+    public List<com.klef.ms.sdp.dto.RideResponse> getRidesByDriverId(Long driverId) {
+        return rideClient.getRidesByDriverId(driverId);
+    }
+
+    public List<com.klef.ms.sdp.dto.RideResponse> ridesByDriverFallback(Long driverId, Throwable throwable) {
+        System.out.println("================================");
+        System.out.println("Ride Service is unavailable!");
+        System.out.println("Circuit Breaker Fallback executed.");
+        System.out.println("================================");
+        return java.util.Collections.emptyList();
     }
 }

@@ -28,10 +28,14 @@ public class SecurityConfig {
             .httpBasic(httpBasic -> httpBasic.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-              
+
                 .requestMatchers(
+                        "/users/",
                         "/users",
+                        "/users/add",
                         "/users/login",
+                        "/bookings/",
+                        "/bookings",
                         "/actuator/**",
                         "/error",
                         "/swagger-ui/**",
@@ -39,7 +43,6 @@ public class SecurityConfig {
                         "/swagger-ui.html"
                 ).permitAll()
 
-                
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)

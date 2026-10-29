@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class DriverAvailabilityRequest 
+public class DriverAvailabilityRequest
 {
     @NotNull
     private Boolean available;

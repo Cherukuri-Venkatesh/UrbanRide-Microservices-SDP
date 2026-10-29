@@ -1,6 +1,7 @@
 package com.klef.ms.sdp.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,9 +39,13 @@ public class BookingController {
         this.userService = userService;
     }
 
-    
+    @GetMapping("/")
+    public String home() {
+        return "Booking Service Project";
+    }
+
     @PreAuthorize("hasAnyRole('PASSENGER', 'ADMIN')")
-    @PostMapping
+    @PostMapping("/add")
     public ResponseEntity<BookingResponse> createBooking(
             @Valid @RequestBody BookingRequest request,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -49,40 +54,62 @@ public class BookingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/displayall")
+    public ResponseEntity<List<BookingResponse>> getAllBookings() {
+        return ResponseEntity.ok(userService.getAllBookings());
+    }
 
     @PreAuthorize("hasAnyRole('PASSENGER', 'DRIVER', 'ADMIN')")
-    @GetMapping("/{id}")
+    @GetMapping("/display/{id}")
     public ResponseEntity<BookingResponse> getBookingById(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         BookingResponse booking = userService.getBookingById(id);
         validateBookingViewAccess(booking, userDetails);
         return ResponseEntity.ok(booking);
     }
 
-    
     @PreAuthorize("hasAnyRole('PASSENGER', 'ADMIN')")
-    @GetMapping("/passenger/{passengerId}")
+    @GetMapping("/displaybypassenger/{passengerId}")
     public ResponseEntity<List<BookingResponse>> getBookingsByPassengerId(
-            @PathVariable Long passengerId,
+            @PathVariable("passengerId") Long passengerId,
             @AuthenticationPrincipal UserDetails userDetails) {
         validatePassengerBookingOwnership(passengerId, userDetails);
         return ResponseEntity.ok(userService.getBookingsByPassengerId(passengerId));
     }
 
-    
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping
-    public ResponseEntity<List<BookingResponse>> getAllBookings() {
-        return ResponseEntity.ok(userService.getAllBookings());
+    @PreAuthorize("hasAnyRole('PASSENGER', 'DRIVER', 'ADMIN')")
+    @GetMapping("/displaybyaddress")
+    public ResponseEntity<List<BookingResponse>> getBookingsByPickupOrDestination(
+            @org.springframework.web.bind.annotation.RequestParam(value = "pickup", required = false) String pickup,
+            @org.springframework.web.bind.annotation.RequestParam(value = "destination", required = false) String destination,
+            @org.springframework.web.bind.annotation.RequestParam(value = "query", required = false) String query) {
+        return ResponseEntity.ok(userService.getBookingsByPickupOrDestination(pickup, destination, query));
     }
 
+    @PreAuthorize("hasAnyRole('PASSENGER', 'ADMIN')")
+    @PutMapping("/update/{id}")
+    public ResponseEntity<BookingResponse> updateBooking(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody BookingRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        BookingResponse booking = userService.getBookingById(id);
+        validatePassengerBookingOwnership(booking.getPassengerId(), userDetails);
+        return ResponseEntity.ok(userService.updateBooking(id, request));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @org.springframework.web.bind.annotation.DeleteMapping("/delete/{id}")
+    public ResponseEntity<Map<String, String>> deleteBooking(@PathVariable("id") Long id) {
+        userService.deleteBooking(id);
+        return ResponseEntity.ok(Map.of("message", "Booking deleted successfully."));
+    }
 
     @PreAuthorize("hasAnyRole('DRIVER', 'ADMIN')")
-    @PutMapping("/{id}/status")
+    @PutMapping("/updatestatus/{id}")
     public ResponseEntity<BookingResponse> updateBookingStatus(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @Valid @RequestBody BookingStatusUpdateRequest request,
             @AuthenticationPrincipal UserDetails userDetails) {
         BookingResponse booking = userService.getBookingById(id);
@@ -90,22 +117,20 @@ public class BookingController {
         return ResponseEntity.ok(userService.updateBookingStatus(id, request));
     }
 
-    // PASSENGER or ADMIN: Passenger can only cancel their own booking
     @PreAuthorize("hasAnyRole('PASSENGER', 'ADMIN')")
-    @PutMapping("/{id}/cancel")
+    @PutMapping("/cancel/{id}")
     public ResponseEntity<BookingResponse> cancelBooking(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         BookingResponse booking = userService.getBookingById(id);
         validatePassengerCancelAccess(booking, userDetails);
         return ResponseEntity.ok(userService.cancelBooking(id));
     }
 
-    
     @PreAuthorize("hasAnyRole('ADMIN', 'DRIVER')")
-    @PutMapping("/{id}/ride-details")
+    @PutMapping("/updateridedetails/{id}")
     public ResponseEntity<BookingResponse> updateBookingRideDetails(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody BookingRideDetailsRequest request) {
         return ResponseEntity.ok(userService.updateBookingRideDetails(id, request.getDriverId(), request.getRideId()));
     }
@@ -130,12 +155,12 @@ public class BookingController {
         if (isAdmin(userDetails)) {
             return;
         }
-     
+
         UserResponse passenger = userService.getUserById(booking.getPassengerId());
         if (passenger.getEmail().equalsIgnoreCase(userDetails.getUsername())) {
             return;
         }
-        
+
         if (booking.getDriverId() != null) {
             UserResponse driver = userService.getUserById(booking.getDriverId());
             if (driver.getEmail().equalsIgnoreCase(userDetails.getUsername())) {

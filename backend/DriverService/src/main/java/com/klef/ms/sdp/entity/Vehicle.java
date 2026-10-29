@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Vehicle 
+public class Vehicle
 {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,7 +35,7 @@ public class Vehicle
     private VehicleType vehicleType;
 
     @Column(nullable = false)
-    private String vehicleNumber; 
+    private String vehicleNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

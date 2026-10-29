@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler 
+public class GlobalExceptionHandler
 {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleResourceNotFoundException(
-            ResourceNotFoundException ex) 
+            ResourceNotFoundException ex)
     {
 
         Map<String, Object> response = new HashMap<>();
@@ -59,15 +59,6 @@ public class GlobalExceptionHandler
         return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
 
-    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<Map<String, Object>> handleSpringAccessDeniedException(org.springframework.security.access.AccessDeniedException ex) {
-        Map<String, Object> response = new HashMap<>();
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", HttpStatus.FORBIDDEN.value());
-        response.put("message", ex.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
-    }
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleException(Exception ex) {
 
@@ -81,7 +72,7 @@ public class GlobalExceptionHandler
                 HttpStatus.INTERNAL_SERVER_ERROR);
 
     }
-    
+
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<Map<String, Object>> handleUnauthorizedException(UnauthorizedException e)
     {
@@ -94,10 +85,5 @@ public class GlobalExceptionHandler
 
     return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
     }
-    
-    
-    
-    
-    
 
 }

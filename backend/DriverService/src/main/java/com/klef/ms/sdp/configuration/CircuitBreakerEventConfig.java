@@ -1,10 +1,12 @@
 package com.klef.ms.sdp.configuration;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.core.registry.EntryAddedEvent;
 import io.github.resilience4j.core.registry.EntryRemovedEvent;
 import io.github.resilience4j.core.registry.EntryReplacedEvent;
 import io.github.resilience4j.core.registry.RegistryEventConsumer;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -33,6 +35,14 @@ public class CircuitBreakerEventConfig {
             @Override
             public void onEntryReplacedEvent(EntryReplacedEvent<CircuitBreaker> entryReplacedEvent) {
             }
+        };
+    }
+
+    @Bean
+    public ApplicationRunner eagerInitCircuitBreakers(CircuitBreakerRegistry registry) {
+        return args -> {
+            registry.circuitBreaker("UserService");
+            registry.circuitBreaker("RideService");
         };
     }
 }

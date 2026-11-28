@@ -28,6 +28,21 @@ public class JwtFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
+        String requestURI = request.getRequestURI();
+        if (requestURI.equals("/users")
+                || requestURI.equals("/users/")
+                || requestURI.endsWith("/users/login")
+                || requestURI.endsWith("/users/add")
+                || requestURI.equals("/bookings")
+                || requestURI.equals("/bookings/")
+                || requestURI.equals("/error")
+                || requestURI.startsWith("/actuator")
+                || requestURI.startsWith("/swagger-ui")
+                || requestURI.startsWith("/v3/api-docs")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         String authorizationHeader = request.getHeader("Authorization");
 
         if (authorizationHeader == null || authorizationHeader.isBlank()) {

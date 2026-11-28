@@ -1,0 +1,118 @@
+name: urbanride-microservices-deployment
+
+services:
+  postgresdb:
+    image: postgres:16-alpine
+    container_name: postgresdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: docker
+      POSTGRES_DB: urbanride
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d urbanride"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - urbanride-network
+
+  eureka-server:
+    image: venkateshcherukuri1/urbanride-eureka-server:latest
+    build:
+      context: ./backend/EurekaServer
+      dockerfile: Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+    networks:
+      - urbanride-network
+
+  api-gateway:
+    image: venkateshcherukuri1/urbanride-api-gateway:latest
+    build:
+      context: ./backend/APIGateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "9000:8000"
+    environment:
+      EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9000/actuator/info
+    depends_on:
+      - eureka-server
+      - user-service
+      - ride-service
+      - driver-service
+    restart: unless-stopped
+    networks:
+      - urbanride-network
+
+  user-service:
+    image: venkateshcherukuri1/urbanride-user-service:latest
+    build:
+      context: ./backend/UserService
+      dockerfile: Dockerfile
+    container_name: user-service
+    ports:
+      - "9001:8001"
+    environment:
+      EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9001/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - urbanride-network
+
+  ride-service:
+    image: venkateshcherukuri1/urbanride-ride-service:latest
+    build:
+      context: ./backend/RideService
+      dockerfile: Dockerfile
+    container_name: ride-service
+    ports:
+      - "9002:8002"
+    environment:
+      EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9002/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - urbanride-network
+
+  driver-service:
+    image: venkateshcherukuri1/urbanride-driver-service:latest
+    build:
+      context: ./backend/DriverService
+      dockerfile: Dockerfile
+    container_name: driver-service
+    ports:
+      - "9003:8003"
+    environment:
+      EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9003/actuator/info
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - urbanride-network
+
+volumes:
+  postgres_data:
+
+networks:
+  urbanride-network:
+    driver: bridge

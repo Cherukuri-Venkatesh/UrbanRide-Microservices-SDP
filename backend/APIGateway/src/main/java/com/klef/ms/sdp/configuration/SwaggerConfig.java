@@ -98,22 +98,38 @@ public class SwaggerConfig {
                                   body:not(.gw-landing-mode) #urbanride-gateway-nav {
                                     display: none !important;
                                   }
+                                  html.dark-mode body {
+                                    background: #1c2022 !important;
+                                    color: #e4e6e6 !important;
+                                  }
                                   #urbanride-gateway-nav {
+                                    width: 100%;
                                     max-width: 1460px;
-                                    margin: 8px auto 48px auto;
-                                    padding: 24px 20px 0 20px;
-                                    border-top: 1px solid rgba(128, 128, 128, 0.25);
+                                    margin: 0 auto 48px auto;
+                                    padding: 24px 20px 32px 20px;
+                                    border-top: 1px solid rgba(59, 65, 81, 0.2);
                                     display: flex;
                                     flex-direction: column;
                                     align-items: center;
                                     text-align: center;
                                     font-family: sans-serif;
+                                    background: #fafafa;
+                                    color: #3b4151;
+                                  }
+                                  html.dark-mode #urbanride-gateway-nav {
+                                    background: #1c2022;
+                                    color: #e4e6e6;
+                                    border-top-color: rgba(228, 230, 230, 0.16);
                                   }
                                   #urbanride-gateway-nav .gw-select-title {
                                     font-size: 16px;
                                     font-weight: 700;
                                     margin-bottom: 10px;
                                     letter-spacing: 0.02em;
+                                    color: #3b4151;
+                                  }
+                                  html.dark-mode #urbanride-gateway-nav .gw-select-title {
+                                    color: #e4e6e6;
                                   }
                                   #urbanride-big-select {
                                     width: 100%;
@@ -123,20 +139,29 @@ public class SwaggerConfig {
                                     font-weight: 600;
                                     border: 2px solid #62a03f;
                                     border-radius: 8px;
-                                    background-color: rgba(128, 128, 128, 0.12);
-                                    color: inherit;
+                                    background-color: #ffffff;
+                                    color: #3b4151;
                                     cursor: pointer;
                                     outline: none;
                                     box-shadow: 0 4px 14px rgba(98, 160, 63, 0.15);
                                   }
+                                  html.dark-mode #urbanride-big-select {
+                                    background-color: #23282a;
+                                    color: #ffffff;
+                                    border-color: #89bf04;
+                                  }
                                   #urbanride-big-select:focus,
                                   #urbanride-big-select:hover {
                                     border-color: #89bf04;
-                                    box-shadow: 0 0 0 3px rgba(137, 191, 4, 0.22);
+                                    box-shadow: 0 0 0 3px rgba(137, 191, 4, 0.25);
                                   }
                                   #urbanride-big-select option {
-                                    background-color: #222526;
-                                    color: #f3f4f6;
+                                    background-color: #ffffff;
+                                    color: #3b4151;
+                                  }
+                                  html.dark-mode #urbanride-big-select option {
+                                    background-color: #23282a;
+                                    color: #e4e6e6;
                                   }
                                   #urbanride-ref-urls {
                                     margin-top: 22px;
@@ -147,9 +172,12 @@ public class SwaggerConfig {
                                     font-size: 12px;
                                     text-transform: uppercase;
                                     letter-spacing: 0.06em;
-                                    opacity: 0.72;
+                                    color: #6b7280;
                                     margin-bottom: 10px;
                                     font-weight: 600;
+                                  }
+                                  html.dark-mode #urbanride-ref-urls .gw-ref-heading {
+                                    color: #b7bcbf;
                                   }
                                   #urbanride-ref-list {
                                     display: flex;
@@ -161,18 +189,27 @@ public class SwaggerConfig {
                                     align-items: center;
                                     justify-content: space-between;
                                     gap: 14px;
-                                    padding: 8px 14px;
+                                    padding: 9px 14px;
                                     border-radius: 6px;
-                                    border: 1px solid rgba(128, 128, 128, 0.28);
-                                    background: rgba(128, 128, 128, 0.08);
+                                    border: 1px solid #d1d5db;
+                                    background: #ffffff;
                                     text-decoration: none;
-                                    color: inherit;
+                                    color: #3b4151;
                                     font-size: 13px;
                                     transition: border-color 0.15s ease, background-color 0.15s ease;
                                   }
+                                  html.dark-mode .gw-ref-link {
+                                    border-color: #3c4246;
+                                    background: #23282a;
+                                    color: #e4e6e6;
+                                  }
                                   .gw-ref-link:hover {
+                                    border-color: #62a03f;
+                                    background: rgba(137, 191, 4, 0.08);
+                                  }
+                                  html.dark-mode .gw-ref-link:hover {
                                     border-color: #89bf04;
-                                    background: rgba(137, 191, 4, 0.10);
+                                    background: #2b3134;
                                   }
                                   .gw-ref-name {
                                     font-weight: 700;
@@ -180,11 +217,14 @@ public class SwaggerConfig {
                                   }
                                   .gw-ref-url {
                                     font-family: monospace;
-                                    color: #4990e2;
+                                    color: #1d4ed8;
                                     font-size: 12.5px;
                                     overflow: hidden;
                                     text-overflow: ellipsis;
                                     white-space: nowrap;
+                                  }
+                                  html.dark-mode .gw-ref-url {
+                                    color: #61affe;
                                   }
                                 </style>
                                 </head>""";
